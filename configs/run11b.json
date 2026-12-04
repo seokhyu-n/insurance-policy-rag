@@ -1,0 +1,29 @@
+{
+  "run_id": "run11b",
+  "parser": "pymupdf4llm",
+  "chunker": {
+    "method": "recursive",
+    "size": 500,
+    "overlap": 200,
+    "rider_header": true
+  },
+  "embedder": "BAAI/bge-m3",
+  "retriever": {
+    "method": "rerank",
+    "k": 5,
+    "candidates": 20,
+    "model": "BAAI/bge-reranker-v2-m3",
+    "first": {
+      "method": "hybrid",
+      "candidates": 20,
+      "rrf_k": 60
+    },
+    "rider_filter": true,
+    "rewrite": {
+      "model": "claude-haiku-5-5",
+      "mode": "replace",
+      "skip_pattern": "지급률|분류표|평가표",
+      "skip_as": "append"
+    }
+  }
+}

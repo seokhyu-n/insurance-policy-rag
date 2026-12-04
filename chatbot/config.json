@@ -1,0 +1,10 @@
+{
+  "base_config": "configs/run26a.json",
+  "escalate_config": null,
+  "models": {
+    "fast": "claude-haiku-5-5",
+    "answer": "claude-sonnet-5-5"
+  },
+  "max_tool_calls": 3,
+  "recent_turns": 3
+}

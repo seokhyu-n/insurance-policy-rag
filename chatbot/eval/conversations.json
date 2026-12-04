@@ -1,0 +1,366 @@
+[
+ {
+  "id": "d01",
+  "type": "후속 이어받기",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "크라운치료 받으면 보험금 나와요?",
+    "expected_status": "answered",
+    "expected_standalone": "크라운치료를 받은 경우 보험금 지급사유",
+    "evidence_quote": "크라운치료를 진단확정 받고, 특약 보험기간 중 해당 치아에 대하여 크라운치료를 받았을 때 보험수익자에게",
+    "rider": null
+   },
+   {
+    "question": "그럼 한 번에 몇 개까지 되나요? 가입한 지 1년 됐는데요.",
+    "expected_status": "answered",
+    "expected_standalone": "최초계약의 계약일부터 2년 미만일 때 크라운치료보험금의 연간 보장 치아 개수 한도는 몇 개인가요?",
+    "evidence_quote": "최초계약의 계약일부터 2년 미만 연간 “유치 3개, 영 구치 3개” 한도",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "같은 치아를 또 씌우면요?",
+    "expected_status": "answered",
+    "expected_standalone": "동일한 치아관련 질병으로 1개의 치아에 크라운치료를 2회 이상 받으면 보험금은 어떻게 지급되나요?",
+    "evidence_quote": "최초 크라운치료 1회에 한하여 크라운치료보 험금을 지급합니다.",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그럼 그 치아에 새로 충치가 생겨서 다시 씌운 경우는요?",
+    "expected_status": "answered",
+    "expected_standalone": "이미 크라운치료를 받은 치아에 새로운 치아관련 질병으로 다시 크라운치료를 하면 보험금을 지급하나요?",
+    "evidence_quote": "이미 크라운치료를 받은 치아에 대하여 새로운 치아관련 질병 또는 재 해를 직접적인 원인으로 크라운치료를 한 경우에는 크라운치료보험금을 지급합니다.",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   }
+  ]
+ },
+ {
+  "id": "d02",
+  "type": "후속 이어받기",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "고객님이 틀니나 브릿지 같은 보철치료도 보장받을 수 있나요?",
+    "expected_status": "answered",
+    "expected_standalone": "보철치료보장특약A10에서 보장하는 보철치료의 범위(틀니, 브릿지, 임플란트)는 무엇인가요?",
+    "evidence_quote": "“가철성의치(틀니, Denture)”, “고정성 가공의치(브릿지, Bridge)”, “임플란트(Implant)” 세 가지 치료를 말하",
+    "rider": "보철치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그럼 틀니는 1년에 몇 번까지 받을 수 있어요?",
+    "expected_status": "answered",
+    "expected_standalone": "보철치료보장특약A10에서 가철성의치(틀니)치료보험금의 연간 지급 한도는 어떻게 되나요?",
+    "evidence_quote": "가철성의치(틀니)치료보험금(연간 보철물 1개 한 도로 지급함)",
+    "rider": "보철치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "브릿지는요? 가입한 지 얼마 안 됐으면 보험금이 깎이나요?",
+    "expected_status": "answered",
+    "expected_standalone": "보철치료보장특약A10에서 최초계약의 계약일부터 2년 미만에 브릿지 치료보험금 지급사유가 발생하면 보험금이 감액되나요?",
+    "evidence_quote": "최초계약의 계약일부터 2년 미만에 해당 치료보험금의 지급사유가 발생하였을 때에는 해당 치료보험금의 50%를 지급합니다",
+    "rider": "보철치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그거 갱신하면 어떻게 돼요? 그래도 깎아요?",
+    "expected_status": "answered",
+    "expected_standalone": "보철치료보장특약A10에서 갱신계약에서 보철치료를 받은 경우에도 치료보험금이 50%로 감액되나요?",
+    "evidence_quote": "갱신계약에서 보철치료를 받은 경우 에는 삭감없이 해당 치료보험금을 지급하며",
+    "rider": "보철치료보장특약A10(무배당, 갱신형)"
+   }
+  ]
+ },
+ {
+  "id": "d03",
+  "type": "후속 이어받기",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "고객이 임플란트 하면 보험금 나오냐고 하는데, 이 특약에서는 어떤 경우에 주나요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정임플란트치조골이식술치료보장특약A10에서 임플란트 관련 보험금의 지급사유는 무엇인가요?",
+    "evidence_quote": "해당 영구치를 발치한 부위에 특정임플란트치조골이식술치료를 받고 임플란트 치료를 받 은 경우에 한하여 보험금을 지급합니다.",
+    "rider": "특정임플란트치조골이식술치료보장특약A10"
+   },
+   {
+    "question": "그럼 잇몸뼈 이식은 어떤 시술까지 인정되나요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정임플란트치조골이식술치료의 정의에서 인정되는 치조골이식 시술의 종류는 무엇인가요?",
+    "evidence_quote": "골이식술(BBG, Block Bone Graft), 치조골(잇몸뼈)이식이 동반된 골유도재생술(GBR, Guided Bone Regeneration)",
+    "rider": "특정임플란트치조골이식술치료보장특약A10"
+   },
+   {
+    "question": "그거 몇 번까지 받을 수 있어요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정임플란트치조골이식술치료보험금은 영구치 발치 1개당 몇 회까지 지급되나요?",
+    "evidence_quote": "영구치 발치 1개당 최초 1회, 최초계약 의 계약일부터 2년 미만 영구치 발치 연간 3개 한도",
+    "rider": "특정임플란트치조골이식술치료보장특약A10"
+   },
+   {
+    "question": "가입한 지 1년 안 됐으면 보험금이 다 나와요?",
+    "expected_status": "answered",
+    "expected_standalone": "최초계약의 계약일부터 2년 미만에 특정임플란트치조골이식술치료보험금 지급사유가 발생하면 보험금이 전액 지급되나요?",
+    "evidence_quote": "최초계약의 계약일부터 2년 미만에 특정임플란트치조골이식술치료보험금의 지급사유가 발생하였을 때에는 해당 보험금의 50%를 지급합니다.",
+    "rider": "특정임플란트치조골이식술치료보장특약A10"
+   }
+  ]
+ },
+ {
+  "id": "d04",
+  "type": "특약 바꾸기",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "크라운치료 보험금은 보장 시작이 언제부터예요?",
+    "expected_status": "answered",
+    "expected_standalone": "크라운치료보장특약A10의 크라운치료보장개시일은 언제인가?",
+    "evidence_quote": "최초계약의 계약일 또는 최초계약 및 갱신계약의 부활(효력회복)일부터 그날을 포함하여 90일이 지난 날의 다음날로 합니다.",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그럼 보철치료 특약은요? 거기도 똑같이 시작되나요?",
+    "expected_status": "answered",
+    "expected_standalone": "보철치료보장특약A10의 보철치료보장개시일은 언제인가?",
+    "evidence_quote": "최초계약의 계약일 또는 최초계 약 및 갱신계약의 부활(효력회복)일부터 그날을 포함하여 90일 이 지난 날의 다음날로 합니다.",
+    "rider": "보철치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "거기서 틀니는 보험금이 몇 개까지 나와요?",
+    "expected_status": "answered",
+    "expected_standalone": "보철치료보장특약A10에서 가철성의치(틀니)치료보험금의 지급 한도는 어떻게 되는가?",
+    "evidence_quote": "가철성의치(틀니)치료보험금(연간 보철물 1개 한 도로 지급함)",
+    "rider": "보철치료보장특약A10(무배당, 갱신형)"
+   }
+  ]
+ },
+ {
+  "id": "d05",
+  "type": "면책",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "크라운 치료받았는데 보험금 안 나오는 경우가 어떤 게 있어요?",
+    "expected_status": "answered",
+    "expected_standalone": "크라운치료보험금을 지급하지 않는 경우",
+    "evidence_quote": "「크라운치료보장개시일 전에 치아관련 질병이 진단확정된 치아」에 대하여 크라운치료를 진단확정 받은 경우",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그럼 임시로 씌운 것도 해당돼요?",
+    "expected_status": "answered",
+    "expected_standalone": "다른 치아치료를 위하여 임시 크라운치료를 한 경우에도 크라운치료보험금이 지급되지 않나요?",
+    "evidence_quote": "다른 치아치료를 위하여 임시 크라운치료를 한 경우",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "고객이 일부러 자기 이를 다치게 한 거면 그것도 안 되나요?",
+    "expected_status": "answered",
+    "expected_standalone": "피보험자가 고의로 자신을 해친 경우 보험금을 지급하지 않나요?",
+    "evidence_quote": "피보험자가 고의로 자신을 해친 경우",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "심신상실 상태였으면요?",
+    "expected_status": "answered",
+    "expected_standalone": "피보험자가 심신상실 등으로 자유로운 의사결정을 할 수 없는 상태에서 자신을 해친 경우에도 보험금을 지급하지 않나요?",
+    "evidence_quote": "자유로운 의사결정을 할 수 없는 상태에서 자신을 해침으로써 보험금 지급사유 또는 보험료 납입면제 사유가 발생한 경우에는 해당 보험금을 지급하거나",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   }
+  ]
+ },
+ {
+  "id": "d06",
+  "type": "절차",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "고객님이 보험 가입하고 마음이 바뀌셨다는데, 청약 철회는 언제까지 되나요?",
+    "expected_status": "answered",
+    "expected_standalone": "청약의 철회는 언제까지 할 수 있나요?",
+    "evidence_quote": "계약자는 보험증권을 받은 날부터 15일 이내에 그 청약을 철회할 수 있습니다.",
+    "rider": null
+   },
+   {
+    "question": "그럼 그걸 신청하는 방법은요? 꼭 서면으로 보내야 해요?",
+    "expected_status": "answered",
+    "expected_standalone": "청약 철회는 어떤 방법으로 신청하나요?",
+    "evidence_quote": "청약철회는 계약자가 전화로 신청하거나, 철회의사를 표시하기 위한 서면, 전자우편, 휴대전화 문자메시지",
+    "rider": null
+   },
+   {
+    "question": "철회하면 낸 보험료는 언제 돌려받아요?",
+    "expected_status": "answered",
+    "expected_standalone": "청약을 철회하면 납입한 보험료는 언제 반환되나요?",
+    "evidence_quote": "청약의 철회를 접수한 날부터 3영업일 이내에 납입한 보험료를 돌려드리며",
+    "rider": null
+   },
+   {
+    "question": "혹시 철회 신청했는데 그 사이에 이미 치료받은 게 있으면 어떻게 돼요?",
+    "expected_status": "answered",
+    "expected_standalone": "청약을 철회할 때 이미 보험금 지급사유가 발생한 경우 철회 효력은 어떻게 되나요?",
+    "evidence_quote": "청약을 철회할 때에 이미 보험금 지급사유가 발생하였으나 계약자가 그 보험금 지급사유가 발생한 사실을 알지 못한 경우에는",
+    "rider": null
+   }
+  ]
+ },
+ {
+  "id": "d07",
+  "type": "정보 부족→되묻기",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "이 치료 보험금 얼마예요?",
+    "expected_status": "need_info",
+    "expected_standalone": "이 치료 보험금 얼마예요?",
+    "evidence_quote": "",
+    "rider": null
+   },
+   {
+    "question": "크라운 치료요. 그거 보험금 주는 조건이 어떻게 돼요?",
+    "expected_status": "answered",
+    "expected_standalone": "크라운치료보험금의 지급사유는 무엇인가요?",
+    "evidence_quote": "크라운치료보장개시일 이후에 크라운치료를 진단확정 받고, 특약 보험기간 중 해당 치아에 대하여 크라운치료를 받았을 때",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그럼 가입하고 얼마 안 됐을 때는 몇 개까지 돼요?",
+    "expected_status": "answered",
+    "expected_standalone": "최초계약의 계약일부터 2년 미만일 때 크라운치료보험금 지급 개수 한도는 몇 개인가요?",
+    "evidence_quote": "최초계약의 계약일부터 2년 미만 연간 “유치 3개, 영 구치 3개” 한도",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "임시로 씌운 크라운은 지급돼요?",
+    "expected_status": "answered",
+    "expected_standalone": "다른 치아치료를 위해 임시 크라운치료를 한 경우 크라운치료보험금이 지급되나요?",
+    "evidence_quote": "다른 치아치료를 위하여 임시 크라운치료를 한 경우",
+    "rider": "크라운치료보장특약A10(무배당, 갱신형)"
+   }
+  ]
+ },
+ {
+  "id": "d08",
+  "type": "약관 밖",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "아이가 신경치료 받았는데 가입하고 언제부터 보험금이 나와요?",
+    "expected_status": "answered",
+    "expected_standalone": "치수치료(신경치료)보험금은 계약일로부터 언제부터 보장이 개시되나요?",
+    "evidence_quote": "|치수치료(신경치료)|90일이 지난 날의 다음날|",
+    "rider": null
+   },
+   {
+    "question": "근데 혹시 다른 회사 치아보험이랑 비교하면 여기가 더 나은가요?",
+    "expected_status": "out_of_scope",
+    "expected_standalone": "다른 보험회사의 치아보험 상품과 비교했을 때 이 상품이 더 나은가요?",
+    "evidence_quote": "",
+    "rider": null
+   },
+   {
+    "question": "알겠어요. 그럼 사랑니 뽑은 건요?",
+    "expected_status": "answered",
+    "expected_standalone": "사랑니(제3대구치)를 발치한 경우 발치치료보험금이 지급되나요?",
+    "evidence_quote": "다만, 제3대구치(사랑니), 과잉치[치식에 맞지 않고 여분으로 난 치아] 및 선천적 기형치아(왜소치 등 모양 이상치아)는 제외합니다.",
+    "rider": null
+   },
+   {
+    "question": "그럼 이번 달에 가입하면 보험료 할인 이벤트 같은 거 있어요?",
+    "expected_status": "out_of_scope",
+    "expected_standalone": "이번 달 가입 시 적용되는 보험료 할인 이벤트가 있나요?",
+    "evidence_quote": "",
+    "rider": null
+   }
+  ]
+ },
+ {
+  "id": "d09",
+  "type": "고객 계약 활용",
+  "customer_id": "C003",
+  "turns": [
+   {
+    "question": "이 고객이 부담보로 걸린 부위를 치료받으면 보험금이 나와요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정신체부위 보장제한 조건이 부가된 경우 면책기간 중 특정신체부위에 발생한 질병으로 보험금 지급사유가 발생하면 보험금을 지급하는가?",
+    "evidence_quote": "특정신체부위에 발생한 질병 또는 특정신체부위에 발생한 질병의 전이로 인하여 특정신체부위 이외의 신체부위에 발생한 질병",
+    "rider": "특정신체부위·질병보장제한부 인수특약"
+   },
+   {
+    "question": "그럼 그게 얼마 동안이에요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정신체부위·질병보장제한부 인수특약에서 면책기간은 얼마 동안으로 정해지는가?",
+    "evidence_quote": "「1개월부터 5년」 또는 「주계약의 보험기간」으로 합니다.",
+    "rider": "특정신체부위·질병보장제한부 인수특약"
+   },
+   {
+    "question": "그러면 5년 지나고 나서 같은 부위 치료하면요?",
+    "expected_status": "answered",
+    "expected_standalone": "청약일부터 5년이 지난 후 특정신체부위 질병으로 보험금 지급사유가 발생하면 보험금을 지급하는가?",
+    "evidence_quote": "청약일로부터 5년이 지난 이후 제2항 제1호 또는 제2호에서 정한 질병으로",
+    "rider": "특정신체부위·질병보장제한부 인수특약"
+   }
+  ]
+ },
+ {
+  "id": "d10",
+  "type": "고객 계약 활용",
+  "customer_id": "C002",
+  "turns": [
+   {
+    "question": "임플란트 특약 가입한 지 얼마 안 됐는데, 지금 치료받으면 보험금이 깎이나요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정임플란트치조골이식술치료보험금은 최초계약의 계약일부터 2년 미만에 지급사유가 발생하면 감액되어 지급되나요?",
+    "evidence_quote": "2년 미만에 특정임플란트치조골이식술치료보험금의 지급사유가 발생하였을 때에는 해당 보험금의 50%를 지급합니다",
+    "rider": "특정임플란트치조골이식술치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그럼 보장은 언제부터 시작되는 거예요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정임플란트치조골이식술치료보장개시일은 최초계약의 계약일로부터 언제인가요?",
+    "evidence_quote": "그날을 포함하여 90 일이 지난 날의 다음날로 합니다",
+    "rider": "특정임플란트치조골이식술치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "만약 사고로 다쳐서 하는 거면요? 그래도 깎여요?",
+    "expected_status": "answered",
+    "expected_standalone": "재해를 직접적인 원인으로 특정임플란트치조골이식술치료보험금 지급사유가 발생한 경우에도 최초계약 2년 미만 감액이 적용되나요?",
+    "evidence_quote": "삭감없이 해당 보험금을 지급하며, 보험금 감액지급과 관련한 사항은",
+    "rider": "특정임플란트치조골이식술치료보장특약A10(무배당, 갱신형)"
+   },
+   {
+    "question": "그 감액 여부는 치료한 날 기준이에요?",
+    "expected_status": "answered",
+    "expected_standalone": "특정임플란트치조골이식술치료보험금 감액지급 여부는 어떤 날짜를 기준으로 계산하나요?",
+    "evidence_quote": "보험금 감액지급과 관련한 사항은 영구치 발치일을 기준으로 계산합니다",
+    "rider": "특정임플란트치조골이식술치료보장특약A10(무배당, 갱신형)"
+   }
+  ]
+ },
+ {
+  "id": "d11",
+  "type": "근거 없음",
+  "customer_id": null,
+  "turns": [
+   {
+    "question": "고객이 다리 골절로 입원했대요. 입원비 나와요?",
+    "expected_status": "no_evidence",
+    "expected_standalone": "골절로 입원한 경우 입원비 보장 여부",
+    "evidence_quote": "",
+    "rider": null
+   },
+   {
+    "question": "그럼 치아 교정하려고 이를 뺀 건 보험금 나와요?",
+    "expected_status": "answered",
+    "expected_standalone": "치열교정을 위해 치아를 발치한 경우 발치치료보험금 지급 여부",
+    "evidence_quote": "부정치열을 교정하기 위하여 치아를 발치하는 경우",
+    "rider": null
+   },
+   {
+    "question": "미백 치료는요?",
+    "expected_status": "no_evidence",
+    "expected_standalone": "치아 미백 치료 보험금 지급 여부",
+    "evidence_quote": "",
+    "rider": null
+   }
+  ]
+ }
+]

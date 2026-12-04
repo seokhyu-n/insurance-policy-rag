@@ -1,0 +1,31 @@
+# 비밀 정보
+.env
+
+# 가상환경·캐시
+venv/
+venv-parsers/
+__pycache__/
+.playwright-mcp/
+
+# 벡터 DB (스크립트로 다시 만들 수 있음)
+chroma_db/
+baseline_db/
+eval2/chroma_db/
+
+# 대회 원본 자료·중간 산출물
+policy.pdf
+parser_work/
+
+# 별도 깃허브 저장소인 과제 폴더
+hw2-bug-triage/
+week1-advanced/
+
+# 강의자료 (공유 금지, 로컬 참고용)
+docs/lecture/
+
+# 2주차 대회 파이프라인 산출물
+cache/
+runs/*/emb.npy
+
+# 챗봇 대화 로그 (PC마다 따로)
+chatbot/logs/

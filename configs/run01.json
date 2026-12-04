@@ -1,0 +1,7 @@
+{
+  "run_id": "run01",
+  "parser": "pymupdf4llm",
+  "chunker": {"method": "recursive", "size": 500, "overlap": 100},
+  "embedder": "intfloat/multilingual-e5-small",
+  "retriever": {"method": "vector", "k": 5}
+}

@@ -1,0 +1,21 @@
+{
+  "run_id": "run03b",
+  "parser": "pymupdf4llm",
+  "chunker": {
+    "method": "recursive",
+    "size": 500,
+    "overlap": 100
+  },
+  "embedder": "intfloat/multilingual-e5-small",
+  "retriever": {
+    "method": "rerank",
+    "k": 5,
+    "candidates": 20,
+    "model": "BAAI/bge-reranker-v2-m3",
+    "first": {
+      "method": "hybrid",
+      "candidates": 20,
+      "rrf_k": 60
+    }
+  }
+}
