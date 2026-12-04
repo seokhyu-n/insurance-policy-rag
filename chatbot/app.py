@@ -7,18 +7,21 @@
 from __future__ import annotations
 
 import json
+import queue
 import threading
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from chatbot.corpus import CONTRACTS_PATH, Corpus, get_contract, load_config
 from chatbot.pipeline import run_turn
 from chatbot.state import Session
+from chatbot.summary import save as save_summary
+from chatbot.summary import summarize, to_markdown
 
 STATIC = Path(__file__).resolve().parent / "static"
 LOG_DIR = Path(__file__).resolve().parent / "logs"
@@ -92,10 +95,47 @@ def create_app(corpus=None, cfg: dict | None = None, log_dir: Path | None = LOG_
             r = run_turn(s, body.message, state["corpus"], state["cfg"], log_dir=log_dir)
         return {**r, "state": s.state}
 
+    @app.post("/api/chat/stream")
+    def chat_stream(body: ChatIn):
+        """단계 진행 표시(선택 기법 4): 단계가 끝날 때마다 Server-Sent Events로 알리고, 마지막에 result(= /api/chat 응답)."""
+        s = _session(body.session_id)
+        q: queue.Queue = queue.Queue()
+
+        def work():
+            try:
+                with lock:
+                    r = run_turn(s, body.message, state["corpus"], state["cfg"], log_dir=log_dir,
+                                 on_event=lambda kind, data: q.put((kind, data)))
+                q.put(("result", {**r, "state": s.state}))
+            except Exception as e:  # run_turn은 보통 오류를 턴 결과로 돌려주지만, 그 밖의 오류도 화면이 멈추지 않게
+                q.put(("result", {"question": body.message, "status": "error", "error": f"{type(e).__name__}: {e}",
+                                  "answer_markdown": "처리 중 오류가 났습니다. 잠시 후 다시 시도해 주세요.",
+                                  "hits": [], "citations": [], "state": s.state}))
+
+        threading.Thread(target=work, daemon=True).start()
+
+        def events():
+            while True:
+                kind, data = q.get()
+                yield f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
+                if kind == "result":
+                    break
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
     @app.post("/api/session/{sid}/end")
     def end_session(sid: str):
-        _session(sid)
-        return {"summary": None}  # 상담 요약은 Task 9
+        """상담 종료: 전체 대화를 요약한다(선택 기법 1). LLM 오류여도 서버는 멈추지 않고 error를 돌려준다."""
+        s = _session(sid)
+        try:
+            out, u = summarize(s, state["cfg"]["models"]["fast"])
+        except Exception as e:
+            return {"summary": None, "error": f"{type(e).__name__}: {e}"}
+        if log_dir:
+            save_summary(out, s.id, log_dir)
+        return {"summary": out, "markdown": to_markdown(out), "turns": len(s.turns),
+                "cost_usd": round(u.cost_usd, 6), "latency_s": round(u.latency_s, 2), "error": None}
 
     return app
 

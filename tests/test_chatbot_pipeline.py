@@ -187,3 +187,60 @@ def test_judge_zero_without_escalate_skips_research(fx):
     r = pipeline.run_turn(Session("s"), "q", corpus, CFG)
     assert [c["escalate"] for c in corpus.calls] == [False]
     assert len(rec["judge"]) == 1 and rec["generate"] == [0] and r["escalated"] is False
+
+
+def test_usage_recorded_per_step(fx):
+    """Prefix cache 측정: 단계별로 입력·cache 읽기/쓰기 토큰과 비용을 따로 남긴다."""
+    r = pipeline.run_turn(Session("s"), "크라운 보험금?", FakeCorpus(), CFG)
+    assert list(r["steps"]) == ["rewrite", "classify", "tool_loop", "judge", "answer"]
+    tl = r["steps"]["tool_loop"]
+    assert tl["cache_read_tokens"] == 500 and tl["cost_usd"] == 0.01
+    assert set(tl) >= {"input_tokens", "cache_read_tokens", "cache_write_tokens", "cost_usd", "latency_s", "disk_cached"}
+    assert r["cache_write_tokens"] == sum(s["cache_write_tokens"] for s in r["steps"].values())
+    assert r["input_tokens"] == sum(s["input_tokens"] for s in r["steps"].values())
+
+
+def test_steps_only_for_steps_that_ran(fx):
+    fx[1]["missing"] = ["치료 날짜"]
+    r = pipeline.run_turn(Session("s"), "보험금?", FakeCorpus(), CFG)
+    assert list(r["steps"]) == ["rewrite", "classify"]
+
+
+def test_hits_carry_highlights_for_cited_quote(fx, monkeypatch):
+    """근거 하이라이트: 인용한 청크의 원문에 quote 위치가 붙는다(LLM 호출 추가 없음)."""
+    r = pipeline.run_turn(Session("s"), "크라운 보험금?", FakeCorpus(), CFG)
+    h = r["hits"][0]
+    assert h["chunk_id"] == "c00100" and "highlights" in h
+    monkeypatch.setattr(pipeline, "generate", lambda *a, **k: ({**_answer(), "citations": [
+        {"chunk_id": "c00100", "page": 40, "clause": "제3조", "quote": "보험금 지급"}]}, Usage()))
+    r = pipeline.run_turn(Session("s2"), "크라운 보험금?", FakeCorpus(), CFG)
+    h = r["hits"][0]
+    assert [h["text"][a:b] for a, b in h["highlights"]] == ["보험금 지급"]
+
+
+def test_progress_events_in_order(fx):
+    """단계 진행 표시: 단계가 끝날 때마다 on_event로 알린다(답변 내용은 그대로)."""
+    ev = []
+    r = pipeline.run_turn(Session("s"), "크라운 보험금?", FakeCorpus(), CFG, on_event=lambda k, d: ev.append((k, d)))
+    kinds = [k for k, _ in ev]
+    assert kinds == ["rewrite", "classify", "search", "tool", "judge", "answer"]
+    assert ev[0][1]["standalone_question"] == "독립:크라운 보험금?"
+    assert ev[1][1]["intent"] == "보장여부"
+    assert ev[3][1] == {"name": "search_policy", "input": {"query": "크라운", "rider": None}}
+    assert ev[4][1]["score"] == 2
+    assert r["status"] == "answered"
+
+
+def test_progress_events_stop_early_when_asking_back(fx):
+    fx[1]["missing"] = ["치료 날짜"]
+    ev = []
+    pipeline.run_turn(Session("s"), "보험금?", FakeCorpus(), CFG, on_event=lambda k, d: ev.append(k))
+    assert ev == ["rewrite", "classify"]
+
+
+def test_progress_event_error_does_not_break_turn(fx):
+    def boom(kind, data):
+        raise RuntimeError("화면 연결 끊김")
+
+    r = pipeline.run_turn(Session("s"), "크라운 보험금?", FakeCorpus(), CFG, on_event=boom)
+    assert r["status"] == "answered" and r["error"] is None

@@ -47,14 +47,28 @@ table.cond td { border-top: 1px solid var(--line); padding: 3px 6px; vertical-al
 .ev.flash { background: var(--hl); }
 .ev .head { font-weight: 600; margin-bottom: 4px; }
 .ev .head small { color: var(--muted); font-weight: 400; }
-.ev pre { white-space: pre-wrap; font: inherit; margin: 0; max-height: 220px; overflow-y: auto; }
+.ev pre { white-space: pre-wrap; font: inherit; margin: 0; max-height: 220px; overflow-y: auto; position: relative; }
+.ev mark { background: var(--hl); color: inherit; border-bottom: 2px solid var(--ask); padding: 0 1px; }
 form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
 textarea { flex: 1; resize: none; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--bg); color: var(--ink); }
 form button { font: inherit; padding: 0 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
 form button:disabled { opacity: .5; cursor: wait; }
-#summary { white-space: pre-wrap; font-size: 13px; }
+.summary { border: 2px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin: 14px 0 8px; }
+.summary h3 { font-size: 14px; margin: 0 0 6px; }
+.summary h4 { font-size: 13px; color: var(--muted); margin: 10px 0 2px; }
+.summary ul { margin: 2px 0; padding-left: 20px; }
+.summary .src { color: var(--accent); font-size: 12px; }
 .empty { color: var(--muted); font-size: 13px; }
+.progress { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+.progress p { margin: 0 0 4px; }
+.progress ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.progress li { padding: 2px 0; color: var(--muted); }
+.progress li span { display: inline-block; width: 1.2em; }
+.progress li.done { color: var(--ink); }
+.progress li.done span { color: var(--ok); }
+.progress li.run { color: var(--accent); font-weight: 600; }
+.progress small { color: var(--muted); font-weight: 400; }
 @media (max-width: 760px) { main { grid-template-columns: 1fr; height: auto; } #log, #evidence { max-height: 60vh; } }
 </style>
 </head>
@@ -102,6 +116,17 @@ function md(text, turn) {
   return html + (inList ? "</ul>" : "");
 }
 
+// 근거 하이라이트: 서버가 준 [시작, 끝) 위치(답변 인용과 겹치는 곳)에 <mark>를 씌운다
+function marked(text, spans) {
+  let html = "", at = 0;
+  for (const [a, b] of spans || []) {
+    if (a < at || b <= a) continue;
+    html += esc(text.slice(at, a)) + `<mark>${esc(text.slice(a, b))}</mark>`;
+    at = b;
+  }
+  return html + esc(text.slice(at));
+}
+
 let turns = [];
 function renderEvidence(i) {
   const r = turns[i];
@@ -114,8 +139,31 @@ function renderEvidence(i) {
     const pages = h.page_end && h.page_end !== h.page ? `p.${h.page}~${h.page_end}` : `p.${h.page}`;
     return `<div class="ev ${cited.has(h.chunk_id) ? "cited" : ""}" id="ev-${h.chunk_id}">
       <div class="head">${n ? `[${n}] ` : ""}${pages} ${esc(h.clause || "")} <small>${esc(h.rider || "보통약관")} · ${h.chunk_id}</small></div>
-      <pre>${esc(h.text)}</pre></div>`;
+      <pre>${marked(h.text, h.highlights)}</pre></div>`;
   }).join("") + `<p class="meta">근거 판정 ${r.judge ? r.judge.score + "/2" : "-"}${r.escalated ? " · 근거 부족으로 다시 검색함" : ""}</p>`;
+  // 긴 원문은 첫 강조가 보이도록 스크롤
+  for (const pre of box.querySelectorAll("pre")) {
+    const m = pre.querySelector("mark");
+    if (m) pre.scrollTop = Math.max(0, m.offsetTop - 24);
+  }
+}
+
+// Prefix cache 측정: 적중 비율 = cache 읽은 토큰 / 전체 입력 토큰(읽기 + 쓰기 + 캐시 밖 입력)
+const STEP_LABEL = { rewrite: "② 재작성", classify: "③ 분류", tool_loop: "④ 검색 도구", judge: "⑤ 판정", answer: "⑥ 답변" };
+const totalIn = (s) => s.input_tokens + s.cache_read_tokens + s.cache_write_tokens;
+function cacheSummary(r) {
+  const steps = Object.values(r.steps || {});
+  const tot = steps.reduce((a, s) => a + totalIn(s), 0);
+  if (!tot) return steps.length && steps.every((s) => s.disk_cached) ? " · 저장된 결과 재사용(API 호출 없음)" : "";
+  const read = steps.reduce((a, s) => a + s.cache_read_tokens, 0);
+  return ` · cache 적중 ${Math.round((100 * read) / tot)}% (${read.toLocaleString()}/${tot.toLocaleString()}토큰)`;
+}
+function cacheDetails(r) {
+  const rows = Object.entries(r.steps || {}).map(([k, s]) => `<tr><td>${STEP_LABEL[k] || k}</td>
+    <td>${s.disk_cached ? "재사용" : s.cache_read_tokens.toLocaleString()}</td><td>${s.disk_cached ? "-" : s.cache_write_tokens.toLocaleString()}</td>
+    <td>${s.disk_cached ? "-" : totalIn(s).toLocaleString()}</td></tr>`).join("");
+  return rows ? `<details class="meta"><summary>단계별 cache (읽기 / 쓰기 / 전체 입력 토큰)</summary>
+    <table class="cond"><tr><td>단계</td><td>읽기</td><td>쓰기</td><td>전체</td></tr>${rows}</table></details>` : "";
 }
 
 function renderTurn(r) {
@@ -132,8 +180,9 @@ function renderTurn(r) {
       ${r.customer_script ? `<div class="script">📞 고객 안내: ${esc(r.customer_script)}</div>` : ""}
       ${r.error ? `<div class="meta">오류: ${esc(r.error)}</div>` : ""}
       <div class="meta">검색어: ${esc(r.standalone_question)}${r.intent ? " · 의도 " + esc(r.intent.intent) : ""}
-        · ${r.latency_s}초 · $${(r.cost_usd || 0).toFixed(4)}${r.cache_read_tokens ? " · cache " + r.cache_read_tokens + "토큰" : ""}
+        · ${r.latency_s}초 · $${(r.cost_usd || 0).toFixed(4)}${cacheSummary(r)}
         · <a class="cite" data-turn="${i}" data-n="0">근거 보기</a></div>
+      ${cacheDetails(r)}
     </div>`;
   $("log").appendChild(div);
   $("log").scrollTop = $("log").scrollHeight;
@@ -175,21 +224,87 @@ async function newSession() {
   showState({});
 }
 
+// 단계 진행 표시(선택 기법 4): /api/chat/stream 의 Server-Sent Events를 읽어 단계가 끝날 때마다 표시한다.
+async function chatStream(body, onEvent) {
+  const r = await fetch("/api/chat/stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const data = await r.json().catch(() => ({}));
+    throw new Error(data.detail ? JSON.stringify(data.detail) : r.statusText);
+  }
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let cut;
+    while ((cut = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, cut); buf = buf.slice(cut + 2);
+      const kind = (block.match(/^event: (.*)$/m) || [])[1];
+      const data = JSON.parse((block.match(/^data: (.*)$/m) || [])[1] || "{}");
+      if (kind === "result") return data;
+      onEvent(kind, data);
+    }
+  }
+  throw new Error("서버 연결이 끊겼습니다");
+}
+
+const STEPS = [["rewrite", "질문 다시 쓰기"], ["classify", "의도 분류"], ["search", "약관 검색"], ["judge", "근거 판정"], ["answer", "답변 작성"]];
+class Progress {
+  constructor(el, question) {
+    this.el = el; this.question = question; this.t0 = performance.now();
+    this.state = Object.fromEntries(STEPS.map(([k]) => [k, { mark: "wait", note: "" }]));
+    this.state.rewrite.mark = "run"; this.tools = [];
+    this.timer = setInterval(() => this.draw(), 500);
+    this.draw();
+  }
+  set(k, mark, note) { this.state[k].mark = mark; if (note !== undefined) this.state[k].note = note; }
+  on(kind, d) {
+    if (kind === "rewrite") { this.set("rewrite", "done", `→ ${d.standalone_question}`); this.set("classify", "run"); }
+    if (kind === "classify") {
+      this.set("classify", "done", `${d.intent}${d.rider ? " · " + d.rider : ""}`);
+      if (d.intent === "약관외") this.set("answer", "run", "약관 밖 질문으로 안내");
+    }
+    if (kind === "search") this.set("search", "run");
+    if (kind === "tool") {
+      const i = d.input || {};
+      this.tools.push(d.name === "search_policy" ? `"${i.query}"` : d.name === "get_clause" ? `조항 ${i.clause || i.chunk_id || ""}` : "고객 계약 조회");
+      this.set("search", "run", this.tools.join(", "));
+    }
+    if (kind === "judge") { this.set("search", "done"); this.set("judge", "done", `${d.score}/2 · 근거 ${d.n_hits}개`); }
+    if (kind === "answer") this.set("answer", "run");
+    this.draw();
+  }
+  draw() {
+    const sec = ((performance.now() - this.t0) / 1000).toFixed(0);
+    const icon = { done: "✓", run: "⏳", wait: "·" };
+    this.el.innerHTML = `<div class="q">${esc(this.question)}</div><p class="empty">찾는 중… ${sec}초</p><ul>` + STEPS.map(([k, label]) => {
+      const s = this.state[k];
+      return `<li class="${s.mark}"><span>${icon[s.mark]}</span> ${label}${s.note ? ` <small>${esc(s.note)}</small>` : ""}</li>`;
+    }).join("") + "</ul>";
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+  stop() { clearInterval(this.timer); }
+}
+
 $("ask").addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = $("msg").value.trim();
   if (!text) return;
   if (!sessionId) await newSession();
   $("sendBtn").disabled = true; $("msg").disabled = true;
-  const wait = document.createElement("p");
-  wait.className = "empty"; wait.textContent = "찾는 중… (질문 다시 쓰기 → 분류 → 검색 → 판정 → 답변)";
-  $("log").appendChild(wait); $("log").scrollTop = $("log").scrollHeight;
+  const wait = document.createElement("div");
+  wait.className = "progress";
+  $("log").appendChild(wait);
+  const prog = new Progress(wait, text);
   try {
-    const r = await api("/api/chat", { session_id: sessionId, message: text });
+    const r = await chatStream({ session_id: sessionId, message: text }, (kind, data) => prog.on(kind, data));
     wait.remove(); renderTurn(r); showState(r.state || {}); $("msg").value = "";
   } catch (err) {
-    wait.textContent = "요청 실패: " + err.message;
+    wait.innerHTML = `<p class="empty">요청 실패: ${esc(err.message)}</p>`;
   } finally {
+    prog.stop();
     $("sendBtn").disabled = false; $("msg").disabled = false; $("msg").focus();
   }
 });
@@ -200,11 +315,30 @@ $("newBtn").addEventListener("click", newSession);
 $("customer").addEventListener("change", newSession);
 $("endBtn").addEventListener("click", async () => {
   if (!sessionId) return;
-  const d = await api(`/api/session/${sessionId}/end`);
-  const p = document.createElement("div");
-  p.className = "a"; p.id = "summary";
-  p.textContent = d.summary ? JSON.stringify(d.summary, null, 2) : "상담 요약은 아직 준비 중입니다(Task 9).";
-  $("log").appendChild(p);
+  $("endBtn").disabled = true;
+  const box = document.createElement("div");
+  box.className = "summary";
+  box.innerHTML = '<p class="empty">상담 이력 요약을 만드는 중…</p>';
+  $("log").appendChild(box); $("log").scrollTop = $("log").scrollHeight;
+  try {
+    const d = await api(`/api/session/${sessionId}/end`);
+    if (!d.summary) { box.innerHTML = `<h3>상담 이력 요약</h3><p class="empty">요약을 만들지 못했습니다: ${esc(d.error)}</p>`; return; }
+    let html = "<h3>상담 이력 요약</h3>";
+    for (const [k, title] of [["confirmed", "확인한 내용"], ["guided", "안내한 사항"], ["todo", "남은 확인 사항"]]) {
+      const items = d.summary[k] || [];
+      html += `<h4>${title}</h4>`;
+      html += items.length ? "<ul>" + items.map((it) => {
+        const src = (it.sources || []).map((x) => `p.${x.page} ${esc(x.clause)}`).join(", ");
+        return `<li>${esc(it.text)}${src ? ` <span class="src">(${src})</span>` : ""}</li>`;
+      }).join("") + "</ul>" : '<p class="empty">(없음)</p>';
+    }
+    html += `<p class="meta">${d.turns}턴 요약 · $${(d.cost_usd || 0).toFixed(4)} · ${d.latency_s}초</p>`;
+    box.innerHTML = html;
+  } catch (err) {
+    box.innerHTML = `<p class="empty">요약 요청 실패: ${esc(err.message)}</p>`;
+  } finally {
+    $("endBtn").disabled = false; $("log").scrollTop = $("log").scrollHeight;
+  }
 });
 
 fetch("/api/customers").then((r) => r.json()).then((rows) => {

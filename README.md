@@ -63,7 +63,7 @@
 | ⑤ 근거 판정 | 찾은 근거로 답할 수 있는지 0·1·2점 | Haiku 5.5 |
 | ⑥ 답변 생성 | 지급 조건을 하나씩 대조한 뒤 결론, 조항·쪽 인용 | Sonnet 5.5 |
 | ⑦ 구조화 출력 | 상태·조건 대조·답변·인용·되묻기·고객 안내 멘트를 JSON Schema로 고정, 검색하지 않은 조항 인용은 코드가 뺌 | – |
-| ⑧ 화면 | 대화 + 근거 원문, 인용 번호를 누르면 근거로 이동 | – |
+| ⑧ 화면 | 대화 + 근거 원문(답변이 인용한 곳 강조), 인용 번호를 누르면 근거로 이동. 기다리는 동안 단계 진행 표시, 상담 종료 때 상담 이력 요약 | – |
 
 - 검색은 대회 검색 시스템을 그대로 씁니다. 설정은 `chatbot/config.json`의 `base_config` 경로로 고릅니다(지금은 `configs/run26a.json`, Opus 없음).
 - 프롬프트는 `chatbot/prompts/*.md`입니다.
@@ -82,8 +82,17 @@
 | Structured Outputs | 모든 LLM 단계가 JSON Schema 출력 |
 | Function calling | `search_policy` · `get_clause` · `get_contract` (strict 도구, 앱이 실행, 턴당 3번) |
 | Context Engineering | 전체 대화 대신 상태 요약 + 최근 3턴 + 이번 턴 근거만, 질문은 맨 끝 |
-| Prefix cache | 고정 system 프롬프트에 `cache_control`, 턴마다 cache 읽은 토큰을 기록·표시(적중 비율 측정은 안 함) |
+| Prefix cache | 고정 system 프롬프트에 `cache_control`. 단계별 cache 토큰을 기록해 화면에 적중 비율 표시. 측정(평가 대화 3턴): 2턴부터 모든 단계가 캐시를 읽어 적중 35~48%, 턴 비용 18~25% 절감 |
 | 평가·개선 | 멀티턴 평가셋으로 v1 → v2 → v3 개선 |
+
+선택 기법 (2주차 추가 과제 "도전할 기법들"): 답변 내용(프롬프트·검색 설정)은 바꾸지 않고 더한 것입니다.
+
+| 기법 | 하는 일 |
+|---|---|
+| 상담 이력 자동 요약 | 상담 종료 버튼 → 확인한 내용·안내한 사항·남은 확인 사항을 Haiku 5.5가 JSON Schema로 요약(`chatbot/summary.py`). 대화에서 인용한 조항에 번호를 붙여 모델은 번호만 고르게 해, 요약의 조항·쪽 인용은 모두 실제 대화에서 인용한 것 |
+| Prefix cache 측정 | 단계별 cache 읽기/쓰기/전체 입력 토큰 기록(`python -m chatbot.eval.cache_measure`). Haiku·Sonnet 5.5의 캐시 최소 길이(512토큰)를 먼저 확인했고, 실측에서 모든 단계가 캐시됨. 결과 표는 `chatbot/eval/HISTORY.md` |
+| 근거 하이라이트 | 근거 원문에서 답변 인용과 겹치는 곳을 LLM 없이 코드로 찾아 강조(`chatbot/highlight.py`): 그대로 찾기 → 표 칸 조각 → 2-gram이 많이 겹치는 문장 |
+| 단계 진행 표시 | 기다리는 동안 재작성 → 분류 → 검색(검색어) → 판정 → 답변 작성을 실시간 표시(`POST /api/chat/stream`, Server-Sent Events). 답변 글자 스트리밍 대신 고른 방식 |
 
 - **평가**: 멀티턴 평가 대화 11개·41턴(`chatbot/eval/conversations.json`)으로 버전마다 채점했습니다. v1 → v3에서 상태 정확도 0.732 → 0.951, 정답 조항 찾기(Hit@5) 0.833 → 0.917, 한 턴 평균 22.2초. 버전별 점수와 바꾼 이유는 `chatbot/eval/HISTORY.md`, 턴별 정성 평가 요약은 아티팩트 "상담 챗봇 평가 요약"(https://claude.ai/artifact/NRs3jtSQwbLQz7kpLh2Tes)에 있습니다.
 

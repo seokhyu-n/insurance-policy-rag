@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -101,7 +102,8 @@ def call_json(model: str, system: str, user: str, schema: dict, max_tokens: int 
     """JSON Schema로 고정한 답을 받는다(Structured Outputs). 같은 입력은 디스크 캐시에서 읽는다(비용 0)."""
     raw = json.dumps([model, system, user, schema, max_tokens, effort], ensure_ascii=False, sort_keys=True)
     path = CACHE_DIR / f"{hashlib.sha256(raw.encode('utf-8')).hexdigest()}.json"
-    if path.exists():
+    use_disk = os.environ.get("CHATBOT_NO_DISK_CACHE") != "1"  # Prefix cache 측정 때 끈다
+    if use_disk and path.exists():
         return json.loads(path.read_text(encoding="utf-8"))["json"], Usage(cached=True)
     output_config: dict = {"format": {"type": "json_schema", "schema": schema}}
     if effort:
@@ -114,6 +116,8 @@ def call_json(model: str, system: str, user: str, schema: dict, max_tokens: int 
     except json.JSONDecodeError as e:
         raise LLMError(f"JSON이 아닌 응답: {text[:80]!r}") from e
     usage = make_usage(model, resp.usage, dt)
+    if not use_disk:
+        return data, usage
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"json": data, "cost_usd": usage.cost_usd}, ensure_ascii=False), encoding="utf-8")
     return data, usage

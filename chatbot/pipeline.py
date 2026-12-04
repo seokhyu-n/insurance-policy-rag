@@ -15,10 +15,12 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from typing import Callable
 
 from chatbot import prompts
 from chatbot.answer import TOOLS, generate, make_executor, validate_citations
 from chatbot.answer import _public as public_hit
+from chatbot.highlight import attach as attach_highlights
 from chatbot.llm import Usage, tool_loop
 from chatbot.state import Session, context_markdown, merge_state
 from chatbot.steps import classify, judge, rewrite
@@ -31,11 +33,37 @@ def _empty_answer(status: str, markdown: str = "", follow_up: str = "") -> dict:
             "follow_up_question": follow_up, "customer_script": "", "state_update": {}}
 
 
-def run_turn(session: Session, question: str, corpus, cfg: dict, log_dir: Path | None = None) -> dict:
+def _step(steps: dict, name: str, u: Usage) -> None:
+    """단계별 사용량(Prefix cache 측정용). 같은 단계가 두 번 돌면(재검색 후 다시 판정) 더한다."""
+    s = steps.setdefault(name, {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0,
+                                "cost_usd": 0.0, "latency_s": 0.0, "disk_cached": True})
+    s["input_tokens"] += u.input_tokens
+    s["output_tokens"] += u.output_tokens
+    s["cache_read_tokens"] += u.cache_read_tokens
+    s["cache_write_tokens"] += u.cache_write_tokens
+    s["cost_usd"] = round(s["cost_usd"] + u.cost_usd, 6)
+    s["latency_s"] = round(s["latency_s"] + u.latency_s, 2)
+    s["disk_cached"] = s["disk_cached"] and u.cached
+
+
+def run_turn(session: Session, question: str, corpus, cfg: dict, log_dir: Path | None = None,
+             on_event: Callable[[str, dict], None] | None = None) -> dict:
+    """on_event(종류, 내용): 단계가 끝날 때마다 화면에 알린다(선택 기법 4, 단계 진행 표시).
+    종류: rewrite → classify → search(검색 시작) → tool(도구 호출마다) → judge → answer(답변 작성 시작).
+    알림이 실패해도(화면 연결 끊김 등) 턴은 계속한다."""
+
+    def emit(kind: str, data: dict) -> None:
+        if on_event:
+            try:
+                on_event(kind, data)
+            except Exception:
+                pass
+
     fast, main = cfg["models"]["fast"], cfg["models"]["answer"]
     n_recent = cfg.get("recent_turns", 3)
     t0 = time.perf_counter()
     usage = Usage()
+    steps: dict[str, dict] = {}
     r: dict = {"question": question, "standalone_question": question, "intent": None, "judge": None, "hits": [],
                "escalated": False, "tool_calls": [], "error": None}
     ans = None
@@ -43,12 +71,16 @@ def run_turn(session: Session, question: str, corpus, cfg: dict, log_dir: Path |
         # ② 질의 재작성
         rw, u = rewrite(session, question, fast, n_recent)
         usage += u
+        _step(steps, "rewrite", u)
         standalone = rw["standalone_question"] or question
         r["standalone_question"] = standalone
+        emit("rewrite", {"standalone_question": standalone, "missing_info": rw.get("missing_info", [])})
         # ③ 의도 분류 (되묻기보다 먼저: 약관 밖 질문에 "타사 상품명을 알려 주세요"처럼 되묻지 않게)
         intent, u = classify(standalone, fast)
         usage += u
+        _step(steps, "classify", u)
         r["intent"] = intent
+        emit("classify", {"intent": intent["intent"], "rider": intent.get("rider")})
         if intent["intent"] == "약관외":
             ans = _empty_answer("out_of_scope", OUT_OF_SCOPE_MSG)
         elif rw.get("missing_info"):
@@ -58,9 +90,17 @@ def run_turn(session: Session, question: str, corpus, cfg: dict, log_dir: Path |
             collected: dict[str, dict] = {}
             user = (f"{context_markdown(session, n_recent)}\n\n# 의도\n{intent['intent']} "
                     f"(특약: {intent.get('rider') or '지정 없음'})\n\n# 질문\n{standalone}")
-            calls, u = tool_loop(main, prompts.load("tool_loop"), user, TOOLS, make_executor(corpus, collected),
+            emit("search", {})
+            run_tool = make_executor(corpus, collected)
+
+            def execute(name: str, inp: dict) -> str:
+                emit("tool", {"name": name, "input": inp})
+                return run_tool(name, inp)
+
+            calls, u = tool_loop(main, prompts.load("tool_loop"), user, TOOLS, execute,
                                  max_calls=cfg.get("max_tool_calls", 3))
             usage += u
+            _step(steps, "tool_loop", u)
             r["tool_calls"] = calls
             if not collected:  # tool_choice가 auto라 호출이 보장되지 않는다
                 for h in corpus.search(standalone, k=5, rider=intent.get("rider")):
@@ -69,15 +109,20 @@ def run_turn(session: Session, question: str, corpus, cfg: dict, log_dir: Path |
             # ⑤ 근거 판정 (+ 0점이면 한 번 더 검색)
             jr, u = judge(standalone, hits, fast)
             usage += u
+            _step(steps, "judge", u)
             if jr["score"] == 0 and getattr(corpus, "can_escalate", False):
                 hits = corpus.search(standalone, k=5, rider=intent.get("rider"), escalate=True)
                 r["escalated"] = True
                 jr, u = judge(standalone, hits, fast)
                 usage += u
+                _step(steps, "judge", u)
             r["judge"], r["hits"] = jr, hits
+            emit("judge", {"score": jr["score"], "n_hits": len(hits)})
+            emit("answer", {})
             # ⑥⑦ 답변 생성 + 인용 검증
             ans, u = generate(session, standalone, intent, hits, jr, main, n_recent)
             usage += u
+            _step(steps, "answer", u)
             ans = validate_citations(ans, hits)
     except Exception as e:  # LLM 오류·검색 오류 모두 그 턴의 error로
         r["error"] = f"{type(e).__name__}: {e}"
@@ -91,9 +136,12 @@ def run_turn(session: Session, question: str, corpus, cfg: dict, log_dir: Path |
         "dropped_citations": ans.get("dropped_citations", []),
         "follow_up_question": ans.get("follow_up_question", ""),
         "customer_script": ans.get("customer_script", ""),
-        "hits": [public_hit(h) for h in r["hits"]],
+        "hits": attach_highlights([public_hit(h) for h in r["hits"]], ans.get("citations", [])),  # 근거 하이라이트
         "cost_usd": round(usage.cost_usd, 6),
         "cache_read_tokens": usage.cache_read_tokens,
+        "cache_write_tokens": usage.cache_write_tokens,
+        "input_tokens": usage.input_tokens,
+        "steps": steps,
         "latency_s": round(time.perf_counter() - t0, 2),
     })
     session.state = merge_state(session.state, ans.get("state_update") or {})

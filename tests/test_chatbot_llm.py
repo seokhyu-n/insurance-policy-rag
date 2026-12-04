@@ -160,3 +160,35 @@ def test_tool_loop_tool_choice_auto(fake):
     assert calls == []
     assert f.sent[0].get("tool_choice", {"type": "auto"}) == {"type": "auto"}
     assert f.sent[0]["system"][0]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_disk_cache_can_be_turned_off(monkeypatch, tmp_path):
+    """Prefix cache 측정 때는 디스크 캐시를 끄고 실제로 API를 부른다(CHATBOT_NO_DISK_CACHE=1)."""
+    from chatbot import llm
+
+    monkeypatch.setattr(llm, "CACHE_DIR", tmp_path)
+    calls = []
+
+    class Resp:
+        stop_reason = "end_turn"
+        content = [type("B", (), {"type": "text", "text": '{"a": 1}'})()]
+        usage = type("U", (), {"input_tokens": 5, "output_tokens": 2, "cache_read_input_tokens": 700,
+                               "cache_creation_input_tokens": 0})()
+
+    class Client:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                calls.append(kw)
+                return Resp()
+
+    llm.set_client(Client())
+    try:
+        llm.call_json("claude-haiku-5-5", "sys", "u", {"type": "object"})
+        _, u = llm.call_json("claude-haiku-5-5", "sys", "u", {"type": "object"})
+        assert len(calls) == 1 and u.cached  # 기본: 두 번째는 디스크 캐시
+        monkeypatch.setenv("CHATBOT_NO_DISK_CACHE", "1")
+        _, u = llm.call_json("claude-haiku-5-5", "sys", "u", {"type": "object"})
+        assert len(calls) == 2 and not u.cached and u.cache_read_tokens == 700
+    finally:
+        llm.set_client(None)
