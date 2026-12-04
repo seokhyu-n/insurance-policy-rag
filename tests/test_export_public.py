@@ -2,7 +2,11 @@
 
 import pytest
 
+from pathlib import Path
+
 from tools import export_public as ep
+
+ROOT = Path(__file__).resolve().parent.parent
 
 QUESTIONS = ["보험료를 두 달 못 냈는데 계약이 해지됐나요?"]
 POLICY = "회사는 피보험자가 보험기간 중 치아관련 질병 또는 재해를 직접적인 원인으로 크라운치료보장개시일 이후에 " \
@@ -179,3 +183,38 @@ def test_refuses_dest_inside_source_even_without_clean(tmp_path):
     with pytest.raises(ValueError, match="저장소"):
         ep.export(root, root / "public", tracked, QUESTIONS, ep.policy_index(POLICY))
     assert not (root / "public").exists()
+
+
+def test_private_links_are_replaced_in_export(tmp_path, monkeypatch):
+    """비공개 아티팩트·작업 저장소 주소는 공개본에서 '(비공개 …)'로 바뀌고, 원본 파일은 그대로 둔다(12/4)."""
+    monkeypatch.setitem(ep.PRIVATE_ARTIFACTS, ep._artifact_key("SECRET1"), "(비공개 아티팩트: 시험)")
+    repo = "github.com/seokhyu-n/rag" + "-contest"
+    text = (f"원본 https://claude.ai/artifact/SECRET1 끝\n공개 https://claude.ai/artifact/PUBLIC1\n"
+            f"저장소 https://{repo} 와 `seokhyu-n/rag-contest-public`\n")
+    root, tracked = _repo(tmp_path / "src", {"docs/STATE.md": text})
+    dest = tmp_path / "out"
+    ep.export(root, dest, tracked, QUESTIONS, ep.policy_index(POLICY))
+    out = (dest / "docs/STATE.md").read_text(encoding="utf-8")
+    assert "SECRET1" not in out and "(비공개 아티팩트: 시험)" in out
+    assert "https://claude.ai/artifact/PUBLIC1" in out  # 모르는(공개) 링크는 그대로
+    assert repo not in out and ep.PRIVATE_REPO_LABEL in out
+    assert "rag-contest-public" in out  # 이름이 비슷한 다른 것은 건드리지 않음
+    assert (root / "docs/STATE.md").read_text(encoding="utf-8") == text  # 원본 그대로
+
+
+def test_redaction_code_survives_its_own_export():
+    """내보내기 도구도 공개되므로, 자기 자신을 가려도 내용이 바뀌지 않아야 한다(주소를 그대로 적지 않음)."""
+    for rel in ["tools/export_public.py", "tests/test_export_public.py"]:
+        src = (ROOT / rel).read_text(encoding="utf-8")
+        assert ep.redact_text(src) == src, rel
+
+
+def test_docs_keep_only_the_public_artifact_link():
+    """실제 문서를 가린 뒤 남는 아티팩트 링크는 공개용 요약 하나뿐이어야 한다(새 비공개 링크를 적으면 여기서 걸림)."""
+    public = {"NRs3jtSQwbLQz7kpLh2Tes"}  # 공개용 "상담 챗봇 평가 요약" (read=public)
+    for rel in ["README.md", "docs/PUBLIC_README.md", "docs/STATE.md", "docs/HISTORY.md"]:
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        left = set(ep._ARTIFACT_RE.findall(ep.redact_text(path.read_text(encoding="utf-8"))))
+        assert left <= public, (rel, left - public)

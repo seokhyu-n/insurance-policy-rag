@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import re
 import shutil
@@ -39,6 +40,41 @@ DENY = ["chatbot/logs/*", "docs/lecture/*", "*/__pycache__/*", "*.pyc",
         "chatbot/eval/report/*",  # 정성 평가 페이지 원본: data.json 없이는 빈 화면이라 폴더째 뺀다(12/4). 아티팩트로 본다
         "docs/PUBLIC_README.md"]  # 공개용 README 원본은 공개 폴더의 README.md로 따로 복사한다
 PUBLIC_README = "docs/PUBLIC_README.md"
+# 공개본에서 가릴 비공개 주소(12/4 사용자 결정): 눌러도 열리지 않는 나만 보기 아티팩트와 비공개 작업 저장소.
+# 원본 파일은 그대로 두고, 내보낸 사본에서만 바꾼다. 공개용 요약 아티팩트 링크는 남긴다.
+# 이 파일도 공개되므로 주소를 그대로 적지 않는다: 아티팩트는 id의 sha256 앞 16자리로, 저장소는 글자를 나눈 정규식으로 찾는다.
+PRIVATE_ARTIFACTS = {
+    "61c0b8fa08cf8195": "(비공개 아티팩트: 챗봇 평가 원본)",
+    "a6537dd61e2d9d9c": "(비공개 아티팩트: 발표 슬라이드, 제출은 PDF)",
+}
+PRIVATE_REPO_LABEL = "(비공개 작업 저장소)"
+_ARTIFACT_RE = re.compile(r"https://claude\.ai/artifact/([A-Za-z0-9]+)")
+_PRIVATE_REPO_RE = re.compile(r"(?:https://)?(?:github\.com/)?seokhyu-n/rag[-]contest(?![\w-])")
+
+
+def _artifact_key(artifact_id: str) -> str:
+    return hashlib.sha256(artifact_id.encode()).hexdigest()[:16]
+
+
+def redact_text(text: str) -> str:
+    """비공개 아티팩트 주소와 비공개 저장소 이름을 바꾼 글을 돌려준다."""
+    text = _ARTIFACT_RE.sub(lambda m: PRIVATE_ARTIFACTS.get(_artifact_key(m.group(1)), m.group(0)), text)
+    return _PRIVATE_REPO_RE.sub(PRIVATE_REPO_LABEL, text)
+
+
+def redact_private_links(path: Path) -> bool:
+    """복사한 파일에서 비공개 주소를 바꾼다. 바꾼 것이 있으면 True. 글자가 아닌 파일은 건너뛴다."""
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
+    except (UnicodeDecodeError, OSError):
+        return False
+    new = redact_text(text)
+    if new == text:
+        return False
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(new)
+    return True
 
 KEY = re.compile(r"sk-ant-[A-Za-z0-9_\-]{10,}")
 EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
@@ -129,6 +165,7 @@ def export(root: Path, dest: Path, tracked: list[str], questions: list[str], ind
         out = Path(dest) / rel
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(root) / rel, out)
+        redact_private_links(out)
     Path(dest).mkdir(parents=True, exist_ok=True)  # 공개용 README가 공개 폴더의 README.md가 된다
     shutil.copy2(readme, Path(dest) / "README.md")
     return files
