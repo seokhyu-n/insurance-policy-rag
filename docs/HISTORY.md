@@ -2,6 +2,12 @@
 
 날짜별로 한 일과 결정을 적는다. 최신 항목이 맨 위에 온다.
 
+## 2026-12-04 (제출용 공개 저장소 올림, 학원 PC)
+
+- **결정(사용자)**: 대회 추가 실험 없이 마무리. 최종: 리더보드 최고 run20p 0.9733(Opus 구조, 공식), 무료 구조 최고 run26bp 0.8911. 챗봇 v3 그대로. 공개 저장소 이름 `insurance-policy-rag`
+- **한 일**: 공개 README 최종 점수 칸 채움(두 구조 설명 포함), `chatbot/eval/report/` 폴더째 공개 제외(데이터 없이는 빈 화면, 정성 평가는 아티팩트 링크), 대상 폴더가 저장소 자체·안이면 내보내기 거부. 테스트 3개(비공개 전체 232개 통과). `C:\dev\rag-contest-public`으로 `--clean` 내보내기 146개 → 검사 0건, 테스트 212 통과 / 20 건너뜀 / 실패 0, README 동일 확인. 첫 커밋 작성자를 `seokhyu-n` + GitHub noreply 이메일로(개인 메일이 공개 기록에 남지 않게). `gh repo create`로 공개 저장소 만들고 push, GitHub에서 파일 147개·README 표시·민감 파일 없음 확인
+- **링크**: https://github.com/seokhyu-n/insurance-policy-rag
+
 ## 2026-12-03 저녁 (공개 저장소 준비 마무리, 학원 PC)
 
 - **결정(사용자)**: 공개용 README 원본은 비공개 저장소의 `docs/PUBLIC_README.md`(로컬 공개 폴더는 학원 PC에만 있어 집 PC로 안 넘어가므로). 내보낼 때 공개 폴더의 README.md로 복사하고 비공개용 README.md는 공개하지 않음. 비공개 README.md는 이번에 바꾸지 않았음(확인함)

@@ -1,8 +1,10 @@
 # STATE: 2주차 보험 약관 RAG 대회
 
-마지막 갱신: 2026-12-03 오후 (run26bp 무료 구조 최고 0.8911, 학원 PC)
+마지막 갱신: 2026-12-04 (공개 저장소 올림 https://github.com/seokhyu-n/insurance-policy-rag, 학원 PC)
 
 ## 지금 상태
+- **12/4 마무리 (사용자 결정)**: 대회 추가 실험(리랭커 비교 등)은 하지 않고 마무리. 대회 최종: **리더보드 최고 run20p 0.9733 / 0.964 / 0.984 (Opus 구조, 공식 점수)**, 무료 구조 최고 run26bp 0.8911 / 0.828 / 0.976. 챗봇은 v3 그대로(검색 run26a, Opus 없음)
+- **제출용 공개 저장소: https://github.com/seokhyu-n/insurance-policy-rag (12/4 공개, push 완료)**. `tools/export_public.py --clean`으로 146개 파일 + 공개 README(`docs/PUBLIC_README.md`, 최종 점수 채움). 공개 폴더 검사(대회 질문·약관 원문 긴 인용·API 키·이메일) 0건, 공개 폴더 테스트 212 통과 / 20 건너뜀 / 실패 0, `.env`·대회 자료·평가셋·평가 결과 없음 확인(GitHub에서도 확인). 커밋 작성자는 `seokhyu-n` + GitHub noreply 이메일(개인 메일이 공개 기록에 안 남게, 공개 폴더에서만 설정). 로컬 공개 폴더 `C:\dev\rag-contest-public`(학원 PC). 다시 올릴 때: 비공개 저장소에서 고친 뒤 `venv\Scripts\python.exe -m tools.export_public C:\dev\rag-contest-public --clean` → 그 폴더에서 커밋·push. 남은 것: 레포 링크 시트에 링크 기록, 정성 평가 아티팩트 공유 설정(사용자)
 - **12/3 방향 전환 (사용자 결정): 앞으로는 API(Opus·Fable) 없이 정확도를 올린다.** 이유: 다른 팀이 API 비용 없이 높은 점수를 냈다는 정보 + 크레딧 아끼기. Fable은 쓰지 않는다. 리더보드는 이름별 **최고 점수**를 보여 주므로 Opus 구조 최고(run20p 0.9733)는 그대로 남는다. 최종 제출물을 어느 구조로 낼지는 나중에 정한다
 - **무료 구조(Opus 없음) 리더보드**: run11c(bge까지만) 0.8615 → **run25a(+문단 채우기) 0.8777** → **run25bp(+조항 단위 청킹) 0.8869 / Hit@1 0.824 / Hit@5 0.972 (무료 구조 최고)**. 300자/100자 청킹(run25cp)은 0.8741로 탈락. 만들기: `$env:RAG_EMBED_DEVICE="cpu"` → `venv\Scripts\python.exe -m rag.run configs/run25b.json` → `venv\Scripts\python.exe -m rag.passage configs/run25b.json runs/run25b/retrieval.json runs/run25bp`. 평가셋으로만 골랐던 부품(파서·청킹·리랭커)은 리더보드로 다시 볼 가치가 있음(조항 단위는 평가셋에서 졌지만 리더보드에서 이김)
 - **run26a·run26b (12/3 학원 PC)**: run25b + 원래 질문으로도 1차 검색(run26a) / + HyDE(run26b). **리더보드: run26ap 0.8908 / 0.828 / 0.976 (+0.0039), run26bp 0.8911 / 0.828 / 0.976 (+0.0003) → 무료 구조 최고 run26bp**. 만들기: `$env:RAG_EMBED_DEVICE="cpu"` → `venv\Scripts\python.exe tools/run_no_api.py configs/run26b.json --eval evalset/eval_set_v2.json` → `venv\Scripts\python.exe -m rag.passage configs/run26b.json runs/run26b/retrieval.json runs/run26bp`. 무료 구조의 병목은 1위 판단(Hit@1 0.828, Opus 구조 0.964)으로 보임(추측) → 다음은 (3) 더 큰 로컬 리랭커. 자체 평가 v2: run25b 0.882 / 0.821 / 0.979 → run26a 0.879 / 0.811 / 0.979, run26b 0.878 / 0.811 / 0.979 (1~3문항 차이라 리더보드로 판단). 대회 질문 1위가 바뀐 문항은 run25b 대비 7개뿐, Top-5 구성이 바뀐 문항 96(26a)·103(26b). 제출 파일 바탕화면 `run26ap_submission.json`, `run26bp_submission.json`. **API 0회 확인**: 실행 전 저장 파일(바꾼 검색어·HyDE) 345문항 누락 0, `tools/run_no_api.py`로 API를 부르려는 순간 멈추게 해서 실행(한 번도 안 멈춤). 주의: `ANTHROPIC_API_KEY`를 비우면 `.env`의 키를 읽고, 잘못된 키는 검색어·HyDE가 조용히 원래 질문으로 바뀌어 확실하지 않음
@@ -52,7 +54,7 @@
 1. ~~12/2 리더보드: run17a 제출~~ → 0.9653으로 채택 (12/2). 제출 19회 남음
 2. **돈 아끼기**: 12/1 밤에만 API $35.35 사용, 남은 크레딧 약 $56(추정, 12/20 만료 — 정확한 값은 Claude Console에서 확인). 챗봇 과제에도 써야 함. Opus 리랭킹 주변 조정(후보 수·effort·순서·bge 섞기)은 효과가 없었음 → 같은 방향으로 돈 쓰지 않기
 3. 1위(0.9841 / Hit@1 0.976 / Hit@5 0.996)와 차이: Hit@1 약 7문항, Hit@5 약 4문항. 남은 아이디어(검토 필요): Fable 5.2(약 $15~20), 청킹을 리더보드로 다시 비교(LLM 결과를 다시 만들어야 해 매번 약 $7), 질문 다시 쓰기 지시문 개선. 무료로 할 수 있는 분석부터
-4. 제출용 공개 저장소: 준비 끝(`tools/export_public.py`, 공개 README `docs/PUBLIC_README.md`). 남은 것: 최종 점수 정한 뒤 집 PC에서 `--clean`으로 내보내기 → git init·커밋·GitHub 공개 저장소 연결·push(사용자 확인 후). 챗봇: Task 1~8·10 끝, 현재 기준 v3, 다음 개선 1순위 브릿지 감액 누락
+4. 제출용 공개 저장소: **올림** https://github.com/seokhyu-n/insurance-policy-rag (12/4). 사용자가 할 일: 레포 링크 시트에 기록, 정성 평가 아티팩트 공유 설정. 챗봇: Task 1~8·10·11 끝, 현재 기준 v3
 5. 최종 제출물: 코드·README(실행 `configs/run17a.json`), 최종 submission(run18a: run17a 순위 + `rag.passage`), Run 기록 표(`docs/RUNS.md`). 3위 안이면 발표 준비. 마감일 확인 필요
 6. 임베딩 캐시 키: 유지 추천 (사용자 확인 대기)
 7. 진행 방식 B. 작은 차이는 리더보드로 확인. 학원 PC는 KURE+bge가 GPU 6GB에 버거워 run14a처럼 후보가 많은 Run은 집 PC에서

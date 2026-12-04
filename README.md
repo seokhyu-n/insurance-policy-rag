@@ -85,7 +85,7 @@
 | Prefix cache | 고정 system 프롬프트에 `cache_control`, 턴마다 cache 읽은 토큰을 기록·표시(적중 비율 측정은 안 함) |
 | 평가·개선 | 멀티턴 평가셋으로 v1 → v2 → v3 개선 |
 
-- **평가**: 멀티턴 평가 대화 11개·41턴(`chatbot/eval/conversations.json`)으로 버전마다 채점했습니다. v1 → v3에서 상태 정확도 0.732 → 0.951, 정답 조항 찾기(Hit@5) 0.833 → 0.917, 한 턴 평균 22.2초. 버전별 점수와 바꾼 이유는 `chatbot/eval/HISTORY.md`, 턴별 정성 평가는 아티팩트 "상담 챗봇 평가 기록"(https://claude.ai/artifact/5hFwLV27A7TGPJFAr8bUX9)에 있습니다.
+- **평가**: 멀티턴 평가 대화 11개·41턴(`chatbot/eval/conversations.json`)으로 버전마다 채점했습니다. v1 → v3에서 상태 정확도 0.732 → 0.951, 정답 조항 찾기(Hit@5) 0.833 → 0.917, 한 턴 평균 22.2초. 버전별 점수와 바꾼 이유는 `chatbot/eval/HISTORY.md`, 턴별 정성 평가 요약은 아티팩트 "상담 챗봇 평가 요약"(https://claude.ai/artifact/NRs3jtSQwbLQz7kpLh2Tes)에 있습니다.
 
 ## 넣지 않은 것과 이유
 
@@ -96,7 +96,7 @@
 | `baseline_pages.json` (약관 파싱 결과), `runs/` (제출 파일) | 약관 원문·대회 질문이 들어 있음 | 파싱은 처음 실행 때 PDF에서 다시 합니다 |
 | `evalset/eval_set_*.json`, `evalset/review_v1*.md` (자체 평가셋) | 정답 근거로 약관 원문을 길게 인용함 | `--eval` 자체 평가는 돌릴 수 없습니다. 평가셋을 만든 코드(`evalset/*.py`)는 있습니다 |
 | `chatbot/eval/results/*.json` (챗봇 평가 결과) | 답변 속에 약관 원문 인용이 많음 | 점수는 `chatbot/eval/HISTORY.md` 표에 있습니다 |
-| `chatbot/eval/report/` (정성 평가 페이지 원본) | 페이지 데이터가 위 평가 결과에서 만들어짐 | 정성 평가는 아티팩트로 봅니다: https://claude.ai/artifact/5hFwLV27A7TGPJFAr8bUX9 |
+| `chatbot/eval/report/` (정성 평가 페이지 원본) | 페이지 데이터가 위 평가 결과에서 만들어짐 | 정성 평가는 아티팩트로 봅니다: https://claude.ai/artifact/NRs3jtSQwbLQz7kpLh2Tes |
 
 ## 직접 실행하려면 (Windows, Python 3.12)
 
